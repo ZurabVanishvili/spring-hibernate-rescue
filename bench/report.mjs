@@ -100,6 +100,15 @@ function render() {
     lines.push(`| ${label} | ${present.map(([l]) => get(results[l])).join(' | ')} |`);
   }
   lines.push('');
+  const unchangedBulk = ['v0-broken', 'after-01', 'after-02', 'after-03', 'after-04']
+    .filter((l) => results[l]).map((l) => results[l].bulkInsert.medianRun.millis);
+  lines.push('## Notes', '');
+  if (unchangedBulk.length > 1) {
+    lines.push(`- Noise: the bulk-import code did not change between v0-broken and fix/04, yet its median wall time ranged from ${fmt(Math.min(...unchangedBulk), ' ms')} to ${fmt(Math.max(...unchangedBulk), ' ms')} across those runs. Read wall-time differences smaller than that spread as noise; statement and batch counts are deterministic.`);
+  }
+  lines.push('- D1 after fix/01 is 2 statements (the findAll() still used for in-memory paging + one graph query); after fix/04 it is 3 (id page, count, graph query), still independent of page size.');
+  lines.push('- D3: optimistic locking removes lost updates but, with 32 threads hammering a single product, some requests exhaust the 5 retries and receive 409 (shown as created / 409). Clients can retry them; see the trade-offs section in README.md.');
+  lines.push('');
   lines.push('Raw runs: `bench/out/<label>.json`.', '');
   return lines.join('\n');
 }
