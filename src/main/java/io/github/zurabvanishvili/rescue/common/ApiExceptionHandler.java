@@ -1,5 +1,6 @@
 package io.github.zurabvanishvili.rescue.common;
 
+import io.github.zurabvanishvili.rescue.order.InsufficientStockException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -24,6 +25,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(BadRequestException.class)
     ProblemDetail handleBadRequest(BadRequestException ex) {
         return problem(HttpStatus.BAD_REQUEST, "bad-request", "Bad request", ex.getMessage());
+    }
+
+    @ExceptionHandler(InsufficientStockException.class)
+    ProblemDetail handleInsufficientStock(InsufficientStockException ex) {
+        return problem(HttpStatus.CONFLICT, "insufficient-stock", "Insufficient stock", ex.getMessage());
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
