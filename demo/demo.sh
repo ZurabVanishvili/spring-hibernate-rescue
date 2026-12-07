@@ -38,9 +38,9 @@ step "Stock of product 1 after ordering"
 curl -fsS "$BASE_URL/products/1" | pretty
 
 step "POST /products/bulk with 5,000 products"
-body="$(awk -v run="$(date +%s)" 'BEGIN { printf "{\"products\":["; for (i = 1; i <= 5000; i++) { if (i > 1) printf ","; printf "{\"sku\":\"DEMO-%d-%d\",\"name\":\"Demo product %d\",\"price\":\"9.99\",\"stock\":10}", run, i, i } printf "]}" }')"
-curl -fsS -o /dev/null -w 'HTTP %{http_code} in %{time_total}s\n' -X POST "$BASE_URL/products/bulk" \
-  -H 'Content-Type: application/json' --data-binary "$body"
+awk -v run="$(date +%s)" 'BEGIN { printf "{\"products\":["; for (i = 1; i <= 5000; i++) { if (i > 1) printf ","; printf "{\"sku\":\"DEMO-%d-%d\",\"name\":\"Demo product %d\",\"price\":\"9.99\",\"stock\":10}", run, i, i } printf "]}" }' \
+  | curl -fsS -o /dev/null -w 'HTTP %{http_code} in %{time_total}s\n' -X POST "$BASE_URL/products/bulk" \
+      -H 'Content-Type: application/json' --data-binary @-
 
 step "Errors are RFC 7807 ProblemDetail: unknown sort property"
 curl -sS "$BASE_URL/orders?sort=secret" | pretty
