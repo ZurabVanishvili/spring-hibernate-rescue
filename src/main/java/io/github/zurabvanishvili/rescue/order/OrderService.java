@@ -18,6 +18,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class OrderService {
@@ -44,7 +46,15 @@ public class OrderService {
         orders.sort(comparatorFor(pageable.getSort()));
         int from = (int) Math.min(pageable.getOffset(), orders.size());
         int to = Math.min(from + pageable.getPageSize(), orders.size());
-        return new PageImpl<>(orders.subList(from, to), pageable, orders.size());
+        List<Long> pageIds = orders.subList(from, to).stream().map(Order::getId).toList();
+        return new PageImpl<>(fetchGraphInOrder(pageIds), pageable, orders.size());
+    }
+
+    /** One query for the whole page graph instead of lazy loads per order, customer, line and product. */
+    private List<Order> fetchGraphInOrder(List<Long> ids) {
+        Map<Long, Order> byId = orderRepository.findWithCustomerAndLinesByIdIn(ids).stream()
+                .collect(Collectors.toMap(Order::getId, Function.identity()));
+        return ids.stream().map(byId::get).toList();
     }
 
     @Transactional(readOnly = true)
