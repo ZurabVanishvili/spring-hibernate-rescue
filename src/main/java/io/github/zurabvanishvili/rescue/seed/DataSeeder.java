@@ -95,6 +95,9 @@ public class DataSeeder {
                 execute(connection, "select setval(pg_get_serial_sequence('" + table + "', 'id'), "
                         + "(select coalesce(max(id), 0) + 1 from " + table + "), false)");
             }
+            // Never move product_seq backwards: a running app may still hold a pooled block of ids from it.
+            execute(connection, "select setval('product_seq', greatest((select coalesce(max(id), 0) + 1 from products),"
+                    + " (select last_value from product_seq)))");
             execute(connection, "analyze customers, products, orders, order_lines");
             return new SeedResult(spec.customers(), spec.products(), spec.orders(), lineId,
                     (System.nanoTime() - start) / 1_000_000);

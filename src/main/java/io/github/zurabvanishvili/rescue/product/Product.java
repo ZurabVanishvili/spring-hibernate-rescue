@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
@@ -14,8 +15,11 @@ import java.math.BigDecimal;
 @Table(name = "products")
 public class Product {
 
+    // Pooled sequence: Hibernate reserves 50 ids per round trip, so inserts can be sent as JDBC batches.
+    // (IDENTITY needs each INSERT executed immediately to learn the id, which silently disables batching.)
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "product_seq")
+    @SequenceGenerator(name = "product_seq", sequenceName = "product_seq", allocationSize = 50)
     private Long id;
 
     @Column(nullable = false, unique = true)
