@@ -1,0 +1,43 @@
+Regression tests from 9911002 run against v0-broken (555ebdc)
+
+Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 23.63 s <<< FAILURE! -- in io.github.zurabvanishvili.rescue.order.ConcurrentStockDecrementIT
+Tests run: 3, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 4.687 s <<< FAILURE! -- in io.github.zurabvanishvili.rescue.order.OpenInViewDisabledIT
+Tests run: 3, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 2.826 s <<< FAILURE! -- in io.github.zurabvanishvili.rescue.order.OrderListPagingIT
+Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 1.773 s <<< FAILURE! -- in io.github.zurabvanishvili.rescue.order.OrderListStatementCountIT
+Tests run: 2, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.638 s <<< FAILURE! -- in io.github.zurabvanishvili.rescue.product.ProductBulkBatchingIT
+
+io.github.zurabvanishvili.rescue.order.ConcurrentStockDecrementIT.concurrentOrdersDoNotLoseStockUpdates -- Time elapsed: 5.939 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+[stock decrement must equal units sold (48 orders created)] 
+expected: 48
+ but was: 7
+io.github.zurabvanishvili.rescue.order.OpenInViewDisabledIT.orderDetailsRenderWithExplicitFetchPlan -- Time elapsed: 0.404 s <<< FAILURE!
+java.lang.AssertionError: 
+1 expectation failed.
+Expected status code <200> but was <500>.
+
+io.github.zurabvanishvili.rescue.order.OpenInViewDisabledIT.orderListRenders -- Time elapsed: 0.282 s <<< FAILURE!
+java.lang.AssertionError: 
+1 expectation failed.
+Expected status code <200> but was <500>.
+
+io.github.zurabvanishvili.rescue.order.OrderListPagingIT.loadsOnlyTheRequestedPageFromTheDatabase -- Time elapsed: 0.695 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+[Order entities loaded for one page of 20] 
+expected: 20L
+ but was: 300L
+io.github.zurabvanishvili.rescue.order.OrderListPagingIT.sortColumnsAreIndexed -- Time elapsed: 0.201 s <<< FAILURE!
+java.lang.AssertionError: 
+
+Expecting any element of:
+  ["CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)",
+io.github.zurabvanishvili.rescue.order.OrderListStatementCountIT.statementCountDoesNotGrowWithPageSize -- Time elapsed: 0.489 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+[statements for a page of 50: [select o1_0.id,o1_0.created_at,o1_0.customer_id,o1_0.status,o1_0.total from orders o1_0, select c1_0.id,c1_0.email,c1_0.name from customers c1_0 where c1_0.id=?, select l1_0.order_id,l1_0.id,l1_0.product_id,l1
+expected: 19
+ but was: 90
+io.github.zurabvanishvili.rescue.product.ProductBulkBatchingIT.bulkImportIsSentInJdbcBatches -- Time elapsed: 0.477 s <<< FAILURE!
+java.lang.AssertionError: 
+[INSERT executions] 
+Expecting all elements of:
+  [Execution[sql=insert into products (name,price,sku,stock) values (?,?,?,?), batch=false, batchSize=1],
