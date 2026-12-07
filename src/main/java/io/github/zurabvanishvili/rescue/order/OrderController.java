@@ -1,7 +1,13 @@
 package io.github.zurabvanishvili.rescue.order;
 
+import io.github.zurabvanishvili.rescue.common.PageResponse;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -17,6 +23,17 @@ public class OrderController {
 
     public OrderController(OrderService orderService) {
         this.orderService = orderService;
+    }
+
+    @GetMapping
+    public PageResponse<OrderView> list(
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        return PageResponse.from(orderService.list(pageable), OrderView::from);
+    }
+
+    @GetMapping("/{id}")
+    public OrderView get(@PathVariable long id) {
+        return OrderView.from(orderService.get(id));
     }
 
     @PostMapping
