@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
@@ -13,4 +14,9 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @EntityGraph(attributePaths = {"customer", "lines", "lines.product"})
     @Query("select o from Order o where o.id in :ids")
     List<Order> findWithCustomerAndLinesByIdIn(Collection<Long> ids);
+
+    /** Loads one order with customer, lines and line products in a single query. */
+    @EntityGraph(attributePaths = {"customer", "lines", "lines.product"})
+    @Query("select o from Order o where o.id = :id")
+    Optional<Order> findWithCustomerAndLinesById(long id);
 }

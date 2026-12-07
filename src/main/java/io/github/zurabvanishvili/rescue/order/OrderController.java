@@ -28,17 +28,17 @@ public class OrderController {
     @GetMapping
     public PageResponse<OrderView> list(
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return PageResponse.from(orderService.list(pageable), OrderView::from);
+        return orderService.list(pageable);
     }
 
     @GetMapping("/{id}")
     public OrderView get(@PathVariable long id) {
-        return OrderView.from(orderService.get(id));
+        return orderService.get(id);
     }
 
     @PostMapping
     public ResponseEntity<OrderView> place(@Valid @RequestBody CreateOrderRequest request) {
-        OrderView order = OrderView.from(orderService.placeOrder(request));
+        OrderView order = orderService.placeOrder(request);
         return ResponseEntity.created(URI.create("/orders/" + order.id())).body(order);
     }
 }

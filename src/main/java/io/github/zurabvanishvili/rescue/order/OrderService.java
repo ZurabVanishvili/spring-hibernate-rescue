@@ -2,11 +2,11 @@ package io.github.zurabvanishvili.rescue.order;
 
 import io.github.zurabvanishvili.rescue.common.BadRequestException;
 import io.github.zurabvanishvili.rescue.common.NotFoundException;
+import io.github.zurabvanishvili.rescue.common.PageResponse;
 import io.github.zurabvanishvili.rescue.customer.Customer;
 import io.github.zurabvanishvili.rescue.customer.CustomerRepository;
 import io.github.zurabvanishvili.rescue.product.Product;
 import io.github.zurabvanishvili.rescue.product.ProductRepository;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -41,13 +41,13 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public Page<Order> list(Pageable pageable) {
+    public PageResponse<OrderView> list(Pageable pageable) {
         List<Order> orders = new ArrayList<>(orderRepository.findAll());
         orders.sort(comparatorFor(pageable.getSort()));
         int from = (int) Math.min(pageable.getOffset(), orders.size());
         int to = Math.min(from + pageable.getPageSize(), orders.size());
         List<Long> pageIds = orders.subList(from, to).stream().map(Order::getId).toList();
-        return new PageImpl<>(fetchGraphInOrder(pageIds), pageable, orders.size());
+        return PageResponse.from(new PageImpl<>(fetchGraphInOrder(pageIds), pageable, orders.size()), OrderView::from);
     }
 
     /** One query for the whole page graph instead of lazy loads per order, customer, line and product. */
@@ -58,12 +58,14 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public Order get(long id) {
-        return orderRepository.findById(id).orElseThrow(() -> new NotFoundException("Order", id));
+    public OrderView get(long id) {
+        return orderRepository.findWithCustomerAndLinesById(id)
+                .map(OrderView::from)
+                .orElseThrow(() -> new NotFoundException("Order", id));
     }
 
     @Transactional
-    public Order placeOrder(CreateOrderRequest request) {
+    public OrderView placeOrder(CreateOrderRequest request) {
         Customer customer = customerRepository.findById(request.customerId())
                 .orElseThrow(() -> new NotFoundException("Customer", request.customerId()));
         Order order = new Order(customer, Instant.now());
@@ -76,7 +78,7 @@ public class OrderService {
             product.setStock(product.getStock() - line.quantity());
             order.addLine(new OrderLine(product, line.quantity(), product.getPrice()));
         }
-        return orderRepository.save(order);
+        return OrderView.from(orderRepository.save(order));
     }
 
     private static Comparator<Order> comparatorFor(Sort sort) {
