@@ -1,0 +1,136 @@
+{
+  "label" : "after-02",
+  "timestamp" : "2026-12-07T08:24:54.678396800Z",
+  "machine" : {
+    "cpu" : "12th Gen Intel(R) Core(TM) i7-12700H",
+    "logicalCores" : 20,
+    "ramGb" : "31.7",
+    "os" : "Windows 11 10.0",
+    "java" : "OpenJDK 64-Bit Server VM 21.0.13",
+    "jvmMaxHeapMb" : 2048,
+    "dockerMemoryGb" : 7.8,
+    "dockerServer" : "29.9.3 (Docker Desktop)",
+    "postgresImage" : "postgres:16-alpine"
+  },
+  "seed" : {
+    "customers" : 10000,
+    "products" : 2000,
+    "orders" : 100000,
+    "orderLines" : 300197,
+    "millis" : 17632
+  },
+  "listOrders" : {
+    "path" : "/orders?page=0&size=20&sort=createdAt,desc",
+    "statementsPerRequest" : 2,
+    "medianRun" : {
+      "p50Ms" : 380.2,
+      "p95Ms" : 565.1,
+      "allocatedMbPerRequestMedian" : 118.1
+    },
+    "runs" : [ {
+      "p50Ms" : 399.0,
+      "p95Ms" : 560.6,
+      "allocatedMbPerRequestMedian" : 118.1
+    }, {
+      "p50Ms" : 380.2,
+      "p95Ms" : 565.1,
+      "allocatedMbPerRequestMedian" : 118.1
+    }, {
+      "p50Ms" : 374.9,
+      "p95Ms" : 543.2,
+      "allocatedMbPerRequestMedian" : 118.1
+    } ]
+  },
+  "orderDetails" : {
+    "path" : "/orders/50001",
+    "statementsPerRequest" : 1,
+    "medianRun" : {
+      "p50Ms" : 6.8,
+      "p95Ms" : 7.9,
+      "allocatedMbPerRequestMedian" : 0.1
+    },
+    "runs" : [ {
+      "p50Ms" : 7.0,
+      "p95Ms" : 8.5,
+      "allocatedMbPerRequestMedian" : 0.1
+    }, {
+      "p50Ms" : 6.8,
+      "p95Ms" : 7.9,
+      "allocatedMbPerRequestMedian" : 0.1
+    }, {
+      "p50Ms" : 6.7,
+      "p95Ms" : 8.7,
+      "allocatedMbPerRequestMedian" : 0.1
+    } ]
+  },
+  "openInView" : "false",
+  "concurrentOrders" : {
+    "threads" : 32,
+    "medianRun" : {
+      "requests" : 200,
+      "created" : 200,
+      "conflicts409" : 0,
+      "otherStatus" : 0,
+      "unitsSold" : 200,
+      "stockDecrement" : 26,
+      "lostUpdates" : 174
+    },
+    "runs" : [ {
+      "requests" : 200,
+      "created" : 200,
+      "conflicts409" : 0,
+      "otherStatus" : 0,
+      "unitsSold" : 200,
+      "stockDecrement" : 26,
+      "lostUpdates" : 174
+    }, {
+      "requests" : 200,
+      "created" : 200,
+      "conflicts409" : 0,
+      "otherStatus" : 0,
+      "unitsSold" : 200,
+      "stockDecrement" : 25,
+      "lostUpdates" : 175
+    }, {
+      "requests" : 200,
+      "created" : 200,
+      "conflicts409" : 0,
+      "otherStatus" : 0,
+      "unitsSold" : 200,
+      "stockDecrement" : 26,
+      "lostUpdates" : 174
+    } ]
+  },
+  "bulkInsert" : {
+    "medianRun" : {
+      "rows" : 50000,
+      "millis" : 28823.6,
+      "jdbcExecutions" : 50000,
+      "insertExecutions" : 50000,
+      "batchExecutions" : 0,
+      "rowsInBatches" : 0
+    },
+    "runs" : [ {
+      "rows" : 50000,
+      "millis" : 29488.3,
+      "jdbcExecutions" : 50000,
+      "insertExecutions" : 50000,
+      "batchExecutions" : 0,
+      "rowsInBatches" : 0
+    }, {
+      "rows" : 50000,
+      "millis" : 27763.5,
+      "jdbcExecutions" : 50000,
+      "insertExecutions" : 50000,
+      "batchExecutions" : 0,
+      "rowsInBatches" : 0
+    }, {
+      "rows" : 50000,
+      "millis" : 28823.6,
+      "jdbcExecutions" : 50000,
+      "insertExecutions" : 50000,
+      "batchExecutions" : 0,
+      "rowsInBatches" : 0
+    } ]
+  }
+}
