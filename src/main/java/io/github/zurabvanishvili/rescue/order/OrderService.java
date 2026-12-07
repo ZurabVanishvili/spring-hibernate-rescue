@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -28,16 +29,21 @@ public class OrderService {
             "id", Comparator.comparing(Order::getId),
             "createdAt", Comparator.comparing(Order::getCreatedAt),
             "total", Comparator.comparing(Order::getTotal));
+    private static final int MAX_ATTEMPTS = 5;
+    private static final long MAX_BACKOFF_MILLIS = 20;
 
     private final OrderRepository orderRepository;
     private final CustomerRepository customerRepository;
     private final ProductRepository productRepository;
+    private final TransactionTemplate transactionTemplate;
+    private final OptimisticRetry retry = new OptimisticRetry(MAX_ATTEMPTS, MAX_BACKOFF_MILLIS);
 
     public OrderService(OrderRepository orderRepository, CustomerRepository customerRepository,
-                        ProductRepository productRepository) {
+                        ProductRepository productRepository, TransactionTemplate transactionTemplate) {
         this.orderRepository = orderRepository;
         this.customerRepository = customerRepository;
         this.productRepository = productRepository;
+        this.transactionTemplate = transactionTemplate;
     }
 
     @Transactional(readOnly = true)
@@ -64,8 +70,16 @@ public class OrderService {
                 .orElseThrow(() -> new NotFoundException("Order", id));
     }
 
-    @Transactional
+    /**
+     * Places the order in its own transaction. Stock is protected by Product.version: if a concurrent order
+     * changed the same product first, the whole transaction is retried (bounded); after the last attempt the
+     * caller gets a {@link ConcurrentUpdateException} (HTTP 409).
+     */
     public OrderView placeOrder(CreateOrderRequest request) {
+        return retry.run(() -> transactionTemplate.execute(status -> placeOrderOnce(request)));
+    }
+
+    private OrderView placeOrderOnce(CreateOrderRequest request) {
         Customer customer = customerRepository.findById(request.customerId())
                 .orElseThrow(() -> new NotFoundException("Customer", request.customerId()));
         Order order = new Order(customer, Instant.now());

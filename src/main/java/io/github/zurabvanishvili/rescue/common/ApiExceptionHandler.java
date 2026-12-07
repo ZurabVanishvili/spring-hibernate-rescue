@@ -1,5 +1,6 @@
 package io.github.zurabvanishvili.rescue.common;
 
+import io.github.zurabvanishvili.rescue.order.ConcurrentUpdateException;
 import io.github.zurabvanishvili.rescue.order.InsufficientStockException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,6 +31,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InsufficientStockException.class)
     ProblemDetail handleInsufficientStock(InsufficientStockException ex) {
         return problem(HttpStatus.CONFLICT, "insufficient-stock", "Insufficient stock", ex.getMessage());
+    }
+
+    @ExceptionHandler(ConcurrentUpdateException.class)
+    ProblemDetail handleConcurrentUpdate(ConcurrentUpdateException ex) {
+        return problem(HttpStatus.CONFLICT, "concurrent-update", "Concurrent update", ex.getMessage());
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
