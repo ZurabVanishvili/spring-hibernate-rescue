@@ -1,0 +1,12 @@
+{
+  "name": "spring-hibernate-rescue-media",
+  "private": true,
+  "type": "module",
+  "description": "Renders docs/cover.png and docs/before-after.png from bench/out/*.json",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.65.2"
+  }
+}
