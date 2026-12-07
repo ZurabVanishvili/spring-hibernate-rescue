@@ -19,7 +19,11 @@ export const STAGES = [
   ['after-05', 'after fix/05-batch-inserts'],
 ];
 
-const fmt = (v, unit = '') => (v === undefined || v === null ? 'n/a' : `${v.toLocaleString('en-US')}${unit}`);
+const fmt = (v, unit = '') => {
+  if (v === undefined || v === null) return 'n/a';
+  const digits = unit ? 1 : 0; // ms and MB keep one decimal, counts are integers
+  return `${v.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}${unit}`;
+};
 
 // metric id -> [label, extractor]
 export const METRICS = {
