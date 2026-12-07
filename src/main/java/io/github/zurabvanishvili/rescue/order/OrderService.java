@@ -7,7 +7,9 @@ import io.github.zurabvanishvili.rescue.customer.Customer;
 import io.github.zurabvanishvili.rescue.customer.CustomerRepository;
 import io.github.zurabvanishvili.rescue.product.Product;
 import io.github.zurabvanishvili.rescue.product.ProductRepository;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -15,20 +17,18 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
 public class OrderService {
 
-    private static final Map<String, Comparator<Order>> SORTABLE = Map.of(
-            "id", Comparator.comparing(Order::getId),
-            "createdAt", Comparator.comparing(Order::getCreatedAt),
-            "total", Comparator.comparing(Order::getTotal));
+    /** API sort properties; each one is backed by an index (see V3__add_order_sort_indexes.sql). */
+    private static final Set<String> SORTABLE = Set.of("id", "createdAt", "total");
     private static final int MAX_ATTEMPTS = 5;
     private static final long MAX_BACKOFF_MILLIS = 20;
 
@@ -48,16 +48,16 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public PageResponse<OrderView> list(Pageable pageable) {
-        List<Order> orders = new ArrayList<>(orderRepository.findAll());
-        orders.sort(comparatorFor(pageable.getSort()));
-        int from = (int) Math.min(pageable.getOffset(), orders.size());
-        int to = Math.min(from + pageable.getPageSize(), orders.size());
-        List<Long> pageIds = orders.subList(from, to).stream().map(Order::getId).toList();
-        return PageResponse.from(new PageImpl<>(fetchGraphInOrder(pageIds), pageable, orders.size()), OrderView::from);
+        Page<Long> ids = orderRepository.findPageOfIds(withStableSort(pageable));
+        Page<Order> page = new PageImpl<>(fetchGraphInOrder(ids.getContent()), pageable, ids.getTotalElements());
+        return PageResponse.from(page, OrderView::from);
     }
 
     /** One query for the whole page graph instead of lazy loads per order, customer, line and product. */
     private List<Order> fetchGraphInOrder(List<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
         Map<Long, Order> byId = orderRepository.findWithCustomerAndLinesByIdIn(ids).stream()
                 .collect(Collectors.toMap(Order::getId, Function.identity()));
         return ids.stream().map(byId::get).toList();
@@ -95,19 +95,19 @@ public class OrderService {
         return OrderView.from(orderRepository.save(order));
     }
 
-    private static Comparator<Order> comparatorFor(Sort sort) {
-        Comparator<Order> comparator = null;
-        for (Sort.Order order : sort.and(Sort.by("id"))) {
-            Comparator<Order> next = SORTABLE.get(order.getProperty());
-            if (next == null) {
+    /** Rejects unknown sort properties and appends id as a tie-breaker so pages never overlap or skip rows. */
+    private static Pageable withStableSort(Pageable pageable) {
+        Sort.Direction tieBreakerDirection = Sort.Direction.ASC;
+        for (Sort.Order order : pageable.getSort()) {
+            if (!SORTABLE.contains(order.getProperty())) {
                 throw new BadRequestException("Cannot sort by '" + order.getProperty() + "'. Allowed: "
-                        + SORTABLE.keySet());
+                        + new TreeSet<>(SORTABLE));
             }
-            if (order.isDescending()) {
-                next = next.reversed();
-            }
-            comparator = comparator == null ? next : comparator.thenComparing(next);
+            tieBreakerDirection = order.getDirection();
         }
-        return comparator;
+        Sort sort = pageable.getSort().getOrderFor("id") != null
+                ? pageable.getSort()
+                : pageable.getSort().and(Sort.by(tieBreakerDirection, "id"));
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
     }
 }
