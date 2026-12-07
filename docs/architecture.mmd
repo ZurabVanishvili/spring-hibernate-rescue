@@ -1,0 +1,31 @@
+flowchart TB
+    client([HTTP client / demo.sh])
+
+    subgraph app["Spring Boot 3.5 app (Java 21)"]
+        direction LR
+        oc["OrderController<br/>GET /orders · GET /orders/{id} · POST /orders"]
+        pc["ProductController<br/>POST /products/bulk · GET /products/{id}"]
+        os["OrderService<br/>DB paging (ids page + count) → one entity-graph fetch<br/>DTO mapping inside the transaction (OSIV off)<br/>@Version + bounded retry → 409 ProblemDetail"]
+        ps["ProductService<br/>saveAll → pooled sequence, JDBC batches of 50"]
+        repo["Spring Data JPA repositories<br/>Hibernate 6"]
+        seed["DataSeeder (seed profile)<br/>deterministic, COPY"]
+        oc --> os
+        pc --> ps
+        os --> repo
+        ps --> repo
+    end
+
+    db[("PostgreSQL 16<br/>Flyway V1–V4<br/>orders(created_at,id), orders(total,id) indexes<br/>product_seq INCREMENT 50")]
+
+    client --> oc
+    client --> pc
+    repo --> db
+    seed --> db
+
+    subgraph tests["Verification"]
+        direction LR
+        it["Testcontainers ITs + REST Assured<br/>datasource-proxy statement / batch counts"]
+        bench["bench/run.sh → bench/out/*.json<br/>→ bench/results.md"]
+    end
+    it -.-> app
+    bench -.-> app
